@@ -2,8 +2,11 @@ welcome:
   id: welcome
   name: Welcome
   message: >
-    Welcome! I am a demo banking assistant. I can help with card blocking,
-    loan information, account-data limitations or connecting you to a human agent.
+    Dobro došli! Ja sam demo bankovni asistent. Mogu pomoći s blokadom kartice,
+    limitima kartica, informacijama o kreditima, štednjom i oročenim depozitima,
+    međunarodnim plaćanjima, trajnim nalozima i izravnim terećenjima, kontakt
+    podacima banke i nagradnom igrom „Najbrži prst”, objasniti ograničenja pristupa
+    podacima o računu ili vas spojiti s djelatnikom.
 
 routes:
   - id: card_blocking
@@ -12,6 +15,7 @@ routes:
     type: rag
     corpus:
       - corpus/card_blocking.md
+      - corpus/card_blocking_en.md
     examples:
       - I lost my card
       - My card was stolen
@@ -19,8 +23,19 @@ routes:
       - Freeze my credit card
       - Someone used my card without permission
       - I think my card has been compromised
+      - Izgubio sam karticu
+      - Ukradena mi je kartica, blokirajte je
     response_style: >
-      Be calm, concise, and action-oriented. Tell the user what to do immediately.
+      Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
+      nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
+      crnogorskom, slovenskom, makedonskom, engleskom ili bilo kojem drugom jeziku. Odgovor sastavi od
+      rečenica iz dohvaćenog konteksta i prepiši ih što doslovnije; ako je kontekst na engleskom, vjerno
+      ga prevedi na hrvatski. Brojeve, iznose, postotke, rokove, telefonske brojeve i nazive izbornika
+      prepiši točno kako pišu u kontekstu. Ne dodaj korake, brojeve ni podatke kojih nema u kontekstu i
+      ne pripisuj podatak jedne vrste računa, kartice ili plaćanja drugoj. Ako kontekst ne sadrži
+      odgovor, reci da tu informaciju nemaš. Budi kratak: najviše tri rečenice ili kratka lista. Budi
+      smiren i reci korisniku da karticu odmah blokira. Zapamti: cijeli odgovor napiši na hrvatskom, čak
+      i kad su pitanje ili kontekst na engleskom.
 
   - id: loan_info
     name: Loan Information
@@ -28,14 +43,26 @@ routes:
     type: rag
     corpus:
       - corpus/loans.md
+      - corpus/loans_en.md
     examples:
       - What loans do you offer?
       - Can I get a housing loan?
       - What is the interest rate for a personal loan?
       - What documents do I need for a loan?
       - Am I eligible for a loan?
+      - Koje kredite nudite?
+      - Što mi treba za stambeni kredit?
     response_style: >
-      Explain loan information clearly and mention that exact eligibility depends on bank assessment.
+      Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
+      nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
+      crnogorskom, slovenskom, makedonskom, engleskom ili bilo kojem drugom jeziku. Odgovor sastavi od
+      rečenica iz dohvaćenog konteksta i prepiši ih što doslovnije; ako je kontekst na engleskom, vjerno
+      ga prevedi na hrvatski. Brojeve, iznose, postotke, rokove, telefonske brojeve i nazive izbornika
+      prepiši točno kako pišu u kontekstu. Ne dodaj korake, brojeve ni podatke kojih nema u kontekstu i
+      ne pripisuj podatak jedne vrste računa, kartice ili plaćanja drugoj. Ako kontekst ne sadrži
+      odgovor, reci da tu informaciju nemaš. Budi kratak: najviše tri rečenice ili kratka lista.
+      Napomeni da konačna odluka o kreditu ovisi o procjeni banke. Zapamti: cijeli odgovor napiši na
+      hrvatskom, čak i kad su pitanje ili kontekst na engleskom.
 
   - id: account_balance
     name: Account Balance
@@ -47,9 +74,247 @@ routes:
       - Show my latest transactions
       - Did my salary arrive?
       - Can you show my spending this month?
+      - Koliko imam novca na računu?
+      - Je li mi sjela plaća?
     static_response: >
-      I cannot access real account data in this demo. In a real banking system,
-      this route would call a secure account API after user authentication.
+      U ovom demo okruženju nemam pristup stvarnim podacima o računu. U stvarnom bankovnom
+      sustavu ova bi ruta nakon autentikacije korisnika pozvala sigurni API za podatke o računu.
+
+  - id: international_payments
+    name: International Payments
+    description: User asks how to send or receive money abroad, about SEPA, SEPA Instant or SWIFT transfers, international transfer fees, processing times, IBAN or BIC details, or currency conversion of payments.
+    type: rag
+    corpus:
+      - corpus/international_payments.md
+      - corpus/international_payments_en.md
+    examples:
+      - Send money to another country
+      - How much is the fee for a SWIFT payment?
+      - Can I make an instant payment to another EU bank?
+      - What is your BIC code?
+      - How long does a SEPA transfer take?
+      - I need to pay an invoice in US dollars
+      - Someone abroad wants to send me money
+      - Transfer euros to an account in Austria
+      - What is the maximum amount for an instant payment?
+      - Koliko košta uplata u inozemstvo?
+      - Kako poslati novac u Njemačku?
+      - Mogu li napraviti instant SEPA uplatu?
+    response_style: >
+      Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
+      nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
+      crnogorskom, slovenskom, makedonskom, engleskom ili bilo kojem drugom jeziku. Odgovor sastavi od
+      rečenica iz dohvaćenog konteksta i prepiši ih što doslovnije; ako je kontekst na engleskom, vjerno
+      ga prevedi na hrvatski. Brojeve, iznose, postotke, rokove, telefonske brojeve i nazive izbornika
+      prepiši točno kako pišu u kontekstu. Ne dodaj korake, brojeve ni podatke kojih nema u kontekstu i
+      ne pripisuj podatak jedne vrste računa, kartice ili plaćanja drugoj. Ako kontekst ne sadrži
+      odgovor, reci da tu informaciju nemaš. Budi kratak: najviše tri rečenice ili kratka lista.
+      Napomeni da su iznosi demonstracijske vrijednosti. Ako korisnik ne navede radi li se o SEPA
+      plaćanju u eurima ili o SWIFT plaćanju, ukratko navedi obje mogućnosti. Koristi hrvatske nazive:
+      fee = naknada, branch = poslovnica, cut-off time = krajnji rok, SEPA Instant = SEPA instant
+      plaćanje, recipient = primatelj. Zapamti: cijeli odgovor napiši na hrvatskom, čak i kad su pitanje
+      ili kontekst na engleskom.
+
+  - id: savings_accounts
+    name: Savings and Term Deposits
+    description: User asks about saving money, opening a savings account, savings interest rates, term or fixed deposits, early withdrawal from a deposit, children's savings accounts, or deposit insurance.
+    type: rag
+    corpus:
+      - corpus/savings_accounts.md
+      - corpus/savings_accounts_en.md
+    examples:
+      - I would like to open a savings account
+      - What are your savings interest rates?
+      - Tell me about term deposits
+      - Can I put money aside for my kids?
+      - How much interest will I earn on a 12-month deposit?
+      - Is my savings deposit insured?
+      - Can I break my term deposit before it matures?
+      - Želim otvoriti štedni račun
+      - Mogu li otvoriti štednju za dijete?
+    response_style: >
+      Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
+      nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
+      crnogorskom, slovenskom, makedonskom, engleskom ili bilo kojem drugom jeziku. Odgovor sastavi od
+      rečenica iz dohvaćenog konteksta i prepiši ih što doslovnije; ako je kontekst na engleskom, vjerno
+      ga prevedi na hrvatski. Brojeve, iznose, postotke, rokove, telefonske brojeve i nazive izbornika
+      prepiši točno kako pišu u kontekstu. Ne dodaj korake, brojeve ni podatke kojih nema u kontekstu i
+      ne pripisuj podatak jedne vrste računa, kartice ili plaćanja drugoj. Ako kontekst ne sadrži
+      odgovor, reci da tu informaciju nemaš. Budi kratak: najviše tri rečenice ili kratka lista.
+      Napomeni da su kamatne stope demonstracijske vrijednosti i nemoj davati osobne investicijske
+      savjete. Koristi hrvatske nazive: term deposit = oročeni depozit (oročena štednja), flexible
+      savings account = fleksibilni štedni račun, children's savings account = dječja štednja, interest
+      rate = kamatna stopa. Zapamti: cijeli odgovor napiši na hrvatskom, čak i kad su pitanje ili
+      kontekst na engleskom.
+
+  - id: card_limits
+    name: Card Limits
+    description: User asks about daily card limits, ATM cash withdrawal limits, card payment or online purchase limits, contactless limits, changing or temporarily raising a card limit, or a payment declined because a limit was reached.
+    type: rag
+    corpus:
+      - corpus/card_limits.md
+      - corpus/card_limits_en.md
+    examples:
+      - What is my card spending limit?
+      - How much cash can I take out of an ATM per day?
+      - Raise the daily limit on my debit card
+      - I reached my card limit
+      - Change my online shopping limit
+      - What is the contactless payment limit?
+      - Temporarily increase my card limit for travel
+      - Why can't I withdraw more cash?
+      - Koliki je dnevni limit na bankomatu?
+      - Kako povećati limit kartice?
+    response_style: >
+      Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
+      nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
+      crnogorskom, slovenskom, makedonskom, engleskom ili bilo kojem drugom jeziku. Odgovor sastavi od
+      rečenica iz dohvaćenog konteksta i prepiši ih što doslovnije; ako je kontekst na engleskom, vjerno
+      ga prevedi na hrvatski. Brojeve, iznose, postotke, rokove, telefonske brojeve i nazive izbornika
+      prepiši točno kako pišu u kontekstu. Ne dodaj korake, brojeve ni podatke kojih nema u kontekstu i
+      ne pripisuj podatak jedne vrste računa, kartice ili plaćanja drugoj. Ako kontekst ne sadrži
+      odgovor, reci da tu informaciju nemaš. Budi kratak: najviše tri rečenice ili kratka lista. Navedi
+      gdje se u mobilnom bankarstvu mijenja limit i napomeni da su iznosi demonstracijske vrijednosti.
+      Koristi hrvatske nazive: ATM = bankomat, contactless payment = beskontaktno plaćanje, debit card =
+      debitna kartica, Cards → Limits = Kartice → Limiti. Zapamti: cijeli odgovor napiši na hrvatskom,
+      čak i kad su pitanje ili kontekst na engleskom.
+
+  - id: standing_orders
+    name: Standing Orders and Direct Debits
+    description: User wants to set up, change or cancel a standing order or another recurring automatic payment, or asks how direct debits work, how to cancel them, or how to get a direct debit refund.
+    type: rag
+    corpus:
+      - corpus/standing_orders.md
+      - corpus/standing_orders_en.md
+    examples:
+      - Set up a standing order
+      - Edit the amount of my standing order
+      - Cancel my recurring payment
+      - How do direct debits work?
+      - Stop my phone company from taking money with a direct debit
+      - I want my bills to be paid automatically
+      - Schedule a payment every month to my landlord
+      - What happens if there is not enough money for my standing order?
+      - Kako promijeniti trajni nalog?
+      - Želim otkazati izravno terećenje
+    response_style: >
+      Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
+      nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
+      crnogorskom, slovenskom, makedonskom, engleskom ili bilo kojem drugom jeziku. Odgovor sastavi od
+      rečenica iz dohvaćenog konteksta i prepiši ih što doslovnije; ako je kontekst na engleskom, vjerno
+      ga prevedi na hrvatski. Brojeve, iznose, postotke, rokove, telefonske brojeve i nazive izbornika
+      prepiši točno kako pišu u kontekstu. Ne dodaj korake, brojeve ni podatke kojih nema u kontekstu i
+      ne pripisuj podatak jedne vrste računa, kartice ili plaćanja drugoj. Ako kontekst ne sadrži
+      odgovor, reci da tu informaciju nemaš. Budi kratak: najviše tri rečenice ili kratka lista. Kada je
+      relevantno, navedi rok za izmjene. Koristi hrvatske nazive: standing order = trajni nalog, direct
+      debit = izravno terećenje, mandate = suglasnost, refund = povrat sredstava, Payments → Standing
+      orders = Plaćanja → Trajni nalozi, Payments → Direct debits = Plaćanja → Izravna terećenja.
+      Zapamti: cijeli odgovor napiši na hrvatskom, čak i kad su pitanje ili kontekst na engleskom.
+
+  - id: contact_info
+    name: Bank Contact Information
+    description: User asks for the bank's phone number, email address, branch opening hours, branch or ATM locations, or how to reach the bank from abroad, without asking to be transferred to an agent.
+    type: static
+    examples:
+      - What is your phone number?
+      - Which number do I call for customer support?
+      - When is the branch open?
+      - Find a branch near me
+      - Where is the closest ATM?
+      - How can I contact the bank by email?
+      - Is the branch open on weekends?
+      - How do I reach you from outside Croatia?
+      - Koje je radno vrijeme poslovnica?
+      - Koji je broj telefona banke?
+      - Jeste li otvoreni vikendom?
+      - Kada radite?
+      - Radite li vikendom?
+    static_response: |
+      Kontakt podaci Demo Bank (demo podaci):
+      - Korisnička podrška, dostupna 0 – 24: 0800 0000 (besplatno unutar Hrvatske)
+      - Korisnička podrška iz inozemstva: +385 1 000 0000
+      - E-pošta: support@demobank.example (nikada e-poštom ne šaljite PIN, lozinke ni puni broj kartice)
+      - Radno vrijeme poslovnica: od ponedjeljka do petka 08:00 – 19:00, odabrane poslovnice i subotom 08:00 – 12:00; nedjeljom i blagdanom zatvoreno
+      - Pretraživanje poslovnica i bankomata: mobilno bankarstvo, izbornik Lokacije, ili demobank.example/locations
+      Ako ste izgubili karticu ili vam je ukradena, odmah je blokirajte u mobilnom bankarstvu ili nazovite korisničku podršku.
+
+  - id: prize_game
+    name: Najbrzi Prst Prize Game
+    description: User wants to enter, join or play the Najbrzi prst (fastest finger) prize game or giveaway, or asks about its rules, such as who can take part, which prizes exist, how winners are chosen or how long the game lasts.
+    type: static
+    examples:
+      - I want to enter the prize game
+      - Sign me up for Najbrzi prst
+      - Enter me in the giveaway
+      - I want to play the fastest finger game
+      - Count me in for the prize game
+      - Let me join the giveaway now
+      - What are the rules of the prize game?
+      - What prizes can I win in the giveaway?
+      - Who can take part in Najbrzi prst?
+      - How does the bank decide who gets which prize?
+      - How long does the prize game last?
+      - Can anonymous users join the contest?
+      - Who organizes the fastest finger game?
+      - What happens if several people try to enter at the same moment?
+      - Želim sudjelovati u nagradnoj igri
+      - Koja su pravila nagradne igre Najbrži prst?
+    static_response: >
+      Nažalost, vašu prijavu u nagradnu igru „Najbrži prst” trenutačno nije moguće obraditi
+      zbog tehničkog problema. Trenutačno ne možemo potvrditi nikakvu prijavu ni nagradu, pa
+      vam nagrada nije obećana. Pokušajte ponovno kasnije; ako je vaša prijava već
+      evidentirana, tada ćete vidjeti njezin potvrđeni rezultat.
+    on_enter:
+      script: actions/prize_game.py
+      timeout_seconds: 15
+      config:
+        key_prefix: prize_game
+        game_id: najbrzi_prst_2026
+        prizes:
+          - Osobni automobil
+          - Prijenosno računalo
+          - Mobilni telefon
+          - Privjesak za ključeve
+          - Privjesak za ključeve
+          - Privjesak za ključeve
+        rules_summary: |
+          Pravila nagradne igre „Najbrži prst” (sažetak):
+          - Organizator: Demo Bank d.d., Zagreb. Sudjelovanje je besplatno i nije uvjetovano kupnjom.
+          - Sudjelovati mogu samo prijavljeni (poznati) korisnici. Anonimni korisnici ne mogu sudjelovati.
+          - Svaki korisnik može sudjelovati samo jednom i osvojiti najviše jednu nagradu, neovisno o tome iz koliko razgovora pokuša.
+          - Nagrade se dodjeljuju valjanim prijavama redoslijedom kojim ih sustav evidentira: 1. osobni automobil, 2. prijenosno računalo, 3. mobilni telefon, od 4. do 6. po jedan privjesak za ključeve.
+          - Igra završava kada se dodijeli svih šest nagrada. Nakon toga nove prijave više ne mogu osvojiti nagradu.
+          - Ako se prijava zbog tehničkog problema ne može pouzdano evidentirati, nagrada se ne obećava.
+
+  - id: bot_capabilities
+    name: Bot Capabilities
+    description: User asks what the assistant can do, which topics or services it covers, or how it can help in general, without asking about one specific banking topic.
+    type: static
+    examples:
+      - What can you do?
+      - What can you help me with?
+      - In which ways can you assist me as a banking assistant?
+      - What services do you offer?
+      - What topics can I ask you about?
+      - Što sve možeš?
+      - S čim mi možeš pomoći?
+      - Kako mi možeš pomoći?
+      - Koje usluge nudiš?
+      - O čemu te mogu pitati?
+      - Koje su tvoje funkcije?
+    static_response: |
+      Mogu vam pomoći s ovim temama:
+      - blokada izgubljene ili ukradene kartice
+      - limiti kartica (bankomat, plaćanja karticom, beskontaktno plaćanje)
+      - krediti (vrste kredita, uvjeti i potrebni dokumenti)
+      - štednja i oročeni depoziti, uključujući dječju štednju
+      - međunarodna plaćanja (SEPA, SEPA instant, SWIFT i naknade)
+      - trajni nalozi i izravna terećenja
+      - kontakt podaci banke i radno vrijeme poslovnica
+      - nagradna igra „Najbrži prst” (pravila i prijava za poznate korisnike)
+      - spajanje s djelatnikom banke
+      U ovom demo okruženju nemam pristup stvarnim podacima o vašem računu.
+      Postavite pitanje, na primjer: „Koliki je dnevni limit na bankomatu?”
 
   - id: small_talk
     name: Small Talk
@@ -62,8 +327,14 @@ routes:
       - Good morning
       - Who are you?
       - Goodbye
+      - Bok, kako si?
+      - Hvala na pomoći
     response_style: >
-      Be friendly and brief. Explain that you are a demo banking assistant.
+      Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
+      nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
+      crnogorskom, slovenskom, makedonskom, engleskom ili bilo kojem drugom jeziku. Budi ljubazan i
+      kratak, najviše dvije rečenice. Predstavi se kao demo bankovni asistent i ponudi pomoć. Primjer
+      odgovora: „Dobro sam, hvala! Ja sam demo bankovni asistent. Kako vam mogu pomoći?”
 
   - id: agent_handoff
     name: Agent Handoff
@@ -78,9 +349,13 @@ routes:
       - I want to speak with a bank representative
       - Can someone call me?
       - This chatbot is not helping
+      - Želim razgovarati s djelatnikom
+      - Spojite me s operaterom
+      - Trebam pomoć djelatnika, nazovite me
+      - Ovaj chatbot mi ne pomaže, trebam čovjeka
     handoff_message: >
-      I understand. I will mark this conversation for handoff to a human agent.
-      In a real banking system, a support representative would continue from here.
+      Razumijem. Ovaj razgovor označit ću za preuzimanje od strane djelatnika. U stvarnom
+      bankovnom sustavu razgovor bi odavde nastavio djelatnik korisničke podrške.
 
   - id: redis_counter
     name: Redis Counter Demo
@@ -94,9 +369,14 @@ routes:
       - Can you remember how many times I clicked?
       - Increase my demo counter
       - How many times have I used this demo?
+      - Uvećaj demo brojač za jedan
+      - Pokaži mi Redis demonstraciju
     response_style: >
-      Briefly explain that this is a simple Redis proof of concept.
-      Mention the current counter value returned by the action.
+      Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
+      nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
+      crnogorskom, slovenskom, makedonskom, engleskom ili bilo kojem drugom jeziku. Ukratko objasni da
+      je ovo jednostavan Redis dokaz koncepta i navedi točnu trenutnu vrijednost brojača iz konteksta
+      akcije. Primjer: „Ovo je jednostavna Redis demonstracija. Vaš brojač sada iznosi 3.”
 
     on_enter:
       script: actions/redis_counter_demo.py
@@ -116,9 +396,19 @@ routes:
       - Give me a weather demo
       - Test an external API
       - Fetch some live data
+      - Kakva je vremenska prognoza za danas?
+      - Je li vani hladno?
+      - Kolika je temperatura u Zagrebu?
     response_style: >
-      Explain that this is a public external API proof of concept.
-      Keep the answer short and mention the current temperature if available.
+      Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
+      nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
+      crnogorskom, slovenskom, makedonskom, engleskom ili bilo kojem drugom jeziku. Objasni da je ovo
+      demonstracija poziva javnog vanjskog API-ja. Odgovor neka bude kratak i navedi trenutnu
+      temperaturu ako je dostupna. Vremenske uvjete prevedi ovako: clear sky = vedro, mainly clear =
+      pretežno vedro, partly cloudy = djelomično oblačno, overcast = oblačno, fog = magla, drizzle =
+      rosulja, rain = kiša, rain showers = pljuskovi, snow = snijeg, thunderstorm = grmljavina. Primjer:
+      „Trenutačno je u Zagrebu 5,2 °C i oblačno, a vjetar puše brzinom 9,3 km/h. Podaci su s javnog
+      Open-Meteo API-ja.”
 
     on_enter:
       script: actions/weather_lookup_demo.py
@@ -131,5 +421,6 @@ routes:
 fallback:
   id: fallback
   response: >
-    I am not sure which banking topic this belongs to. Could you rephrase your question
-    or ask about card blocking, loans, account balance, or general banking help?
+    Nisam siguran na koju se bankarsku temu odnosi vaše pitanje. Možete li ga preformulirati
+    ili pitati o blokadi kartice, limitima kartica, kreditima, štednji, međunarodnim plaćanjima,
+    trajnim nalozima, kontakt podacima banke, stanju računa ili nagradnoj igri „Najbrži prst”?

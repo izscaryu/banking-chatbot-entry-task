@@ -1,7 +1,7 @@
-# Card Blocking Policy
+# Pravila blokade kartice
 
-If a customer loses a card or believes it was stolen, the card should be blocked immediately.
+Ako klijent izgubi karticu ili sumnja da mu je kartica ukradena, karticu treba odmah blokirati.
 
-The customer can block the card through mobile banking, internet banking, or by calling customer support.
+Klijent može blokirati karticu putem mobilnog bankarstva, internetskog bankarstva ili pozivom korisničkoj podršci.
 
-If suspicious transactions occurred, the customer should report them as soon as possible.
+Ako je došlo do sumnjivih transakcija, klijent ih treba prijaviti što je prije moguće.

@@ -1,0 +1,7 @@
+answer_issues,ukupno,negativno,pozitivno
+opis vremena bez podloge u rezultatu akcije,8,0,8
+RAG ruta bez dohvaćenih dokumenata,6,6,0
+odgovor na zahvalu je pozdrav (ne prati namjeru),3,0,1
+akcija neuspješna (External API timeout),2,2,0
+brojač u odgovoru ≠ akcija ([11.0] vs 10),1,1,0
+savjet suprotan korpusu (odgoda blokade kartice),1,1,0

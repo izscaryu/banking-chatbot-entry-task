@@ -1,0 +1,9 @@
+route_id,pozitivna,negativna,bez ocjene,ukupno,ocijenjeno_%,negativno_od_ocijenjenih_%
+account_balance,0,5,7,12,41.7,100.0
+agent_handoff,8,0,0,8,100.0,0.0
+card_blocking,9,4,0,13,100.0,30.8
+fallback,0,13,1,14,92.9,100.0
+loan_info,11,3,12,26,53.8,21.4
+redis_counter,9,1,0,10,100.0,10.0
+small_talk,5,7,5,17,70.6,58.3
+weather_lookup,8,2,0,10,100.0,20.0

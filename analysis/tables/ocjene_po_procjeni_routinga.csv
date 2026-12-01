@@ -1,0 +1,5 @@
+routing_outcome,pozitivna,negativna,bez ocjene,ukupno,ocijenjeno_%,negativno_od_ocijenjenih_%
+ruta prihvatljiva,50,7,24,81,70.4,12.3
+pogrešna ruta,0,15,0,15,100.0,100.0
+"propušteno (fallback, a ruta postoji)",0,4,0,4,100.0,100.0
+opravdan fallback (tema nije pokrivena),0,9,1,10,90.0,100.0
