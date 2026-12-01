@@ -1,6 +1,10 @@
 import re
 import sys
 import time
+from pathlib import Path
+
+# Omogućuje pokretanje skripte izravno (python bot/tests/...) iz korijena projekta.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core.chat_engine import ChatEngine
 

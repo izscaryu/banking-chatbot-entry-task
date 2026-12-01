@@ -28,10 +28,35 @@ QUESTION_WORDS = {
     "would", "should", "shall", "may", "might", "must", "have", "has",
     "tko", "ko", "što", "sto", "šta", "sta", "kada", "kad", "gdje", "gde",
     "zašto", "zasto", "kako", "koji", "koja", "koje", "mogu", "smijem",
-    "smem", "je", "li", "da", "kdo", "kaj", "kdaj", "kje", "zakaj", "ali",
+    "smem", "je", "li", "kdo", "kaj", "kdaj", "kje", "zakaj",
     "lahko", "ко", "шта", "када", "где", "зашто", "како", "који", "која",
-    "које", "могу", "да", "ли",
+    "које", "могу", "ли",
 }
+# Riječi kojima korisnik često započne odgovor („Da, prijavi me…”, „Ali ja želim…”).
+# Preskaču se prije provjere je li poruka pitanje, pa „Da li…” i slovensko
+# „Ali lahko…” i dalje ostaju pitanja.
+LEADING_FILLER_WORDS = {
+    "da", "ali", "pa", "i", "ok", "okej", "okay", "dobro", "naravno", "svakako",
+    "yes", "yeah", "yep", "sure", "and", "so", "then", "да", "па",
+}
+# Upitna čestica „li” bilo gdje u rečenici („Da li mogu…”, „Mogu li…”).
+QUESTION_PARTICLE_PATTERN = re.compile(r"\b(li|ли)\b")
+# Izravna molba botu da korisnika prijavi („Možete li me prijaviti…?”,
+# „Can you sign me up…?”). To je zahtjev za prijavom, a ne pitanje o pravilima.
+# „Mogu li igrati?” / „Can I play?” namjerno nisu ovdje: to su pitanja o pravu
+# sudjelovanja.
+POLITE_ENTRY_REQUEST_PATTERN = re.compile(
+    r"^(please\s+|molim\s+(vas|te)\s+)?"
+    r"(("
+    r"(can|could|would|will)\s+you\s+(please\s+)?"
+    r"(sign\s+me\s+up|enter\s+me|register\s+me|add\s+me|count\s+me\s+in|put\s+me\s+down)"
+    r")|("
+    r"(da\s+li\s+)?(možete|možeš|mozete|mozes|biste|bi)\s+(li\s+)?"
+    r"(da\s+)?me\s+(prijav\w*|upis\w*|upiš\w*|uključ\w*|ukljuc\w*)"
+    r")|("
+    r"(да\s+ли\s+)?(можете|можеш)\s+(ли\s+)?(да\s+)?ме\s+(пријав\w*|упиш\w*|укључ\w*)"
+    r"))"
+)
 GAME_WORDS_PATTERN = re.compile(
     r"\b(prizes?|games?|giveaways?|contests?|draws?|competitions?|sweepstakes?"
     r"|najbr\w*|fastest finger|nagrad\w*|igr\w*|најбрж\w*|наград\w*|игр\w*)\b"
@@ -265,17 +290,36 @@ def is_explicit_entry_request(text: str) -> bool:
     if not normalized:
         return False
 
-    first_word = normalized.split(" ", 1)[0].strip(".,!?:;\"'")
-    looks_like_question = (
+    words = [word.strip(".,!?:;\"'") for word in normalized.split(" ")]
+    while (
+        len(words) > 1
+        and words[0] in LEADING_FILLER_WORDS
+        and words[1] not in {"li", "ли"}
+    ):
+        words.pop(0)
+    core_text = " ".join(word for word in words if word)
+    first_word = words[0]
+
+    asks_for_information = INFORMATION_REQUEST_PATTERN.search(normalized) is not None
+    is_polite_entry_request = POLITE_ENTRY_REQUEST_PATTERN.match(core_text) is not None
+    looks_like_question = not is_polite_entry_request and (
         normalized.endswith("?")
         or first_word in QUESTION_WORDS
-        or INFORMATION_REQUEST_PATTERN.search(normalized) is not None
+        or QUESTION_PARTICLE_PATTERN.search(normalized) is not None
     )
     mentions_game = GAME_WORDS_PATTERN.search(normalized) is not None
-    asks_to_enter = ENTRY_VERBS_PATTERN.search(normalized) is not None
+    asks_to_enter = (
+        is_polite_entry_request or ENTRY_VERBS_PATTERN.search(normalized) is not None
+    )
     is_negated = NEGATION_PATTERN.search(normalized) is not None
 
-    return mentions_game and asks_to_enter and not looks_like_question and not is_negated
+    return (
+        mentions_game
+        and asks_to_enter
+        and not looks_like_question
+        and not asks_for_information
+        and not is_negated
+    )
 
 
 def create_redis_client() -> redis.Redis:

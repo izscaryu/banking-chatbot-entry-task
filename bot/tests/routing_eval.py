@@ -1,5 +1,9 @@
 import sys
 from collections import Counter
+from pathlib import Path
+
+# Omogućuje pokretanje skripte izravno (python bot/tests/...) iz korijena projekta.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core.config_loader import load_bot_config
 from core.semantic_router import SemanticRouter

@@ -201,7 +201,6 @@ def test_entry_intent_guard(redis_client: redis.Redis) -> None:
         "What can I win in the prize game",
         "I want to win the lottery",
         "I want to withdraw cash",
-        "Can you sign me up for the prize game?",
         "can i play najbrzi prst",
         "Tell me how to enter the prize game",
         "I want to know the rules of the prize game",
@@ -218,6 +217,12 @@ def test_entry_intent_guard(redis_client: redis.Redis) -> None:
         "Ne želim sodelovati v nagradni igri",
         "Da li mogu da igram nagradnu igru",
         "Како да се пријавим у наградну игру",
+        "Can I join the prize game?",
+        "Možete li mi reći pravila nagradne igre?",
+        "Da li mogu da se prijavim u nagradnu igru",
+        "Ali lahko sodelujem v nagradni igri",
+        "Da, a koja su pravila nagradne igre?",
+        "Mogu li se prijaviti u nagradnu igru",
     ]
     for text in not_entering:
         result, _ = run_prize_action(config, user_id="curious-user", message_text=text)
@@ -256,6 +261,16 @@ def test_entry_intent_guard(redis_client: redis.Redis) -> None:
         "Želim učestvovati u nagradnoj igri",
         "Hočem sodelovati v nagradni igri",
         "Пријави ме у наградну игру",
+        "Can you sign me up for the prize game?",
+        "Could you please enter me in the giveaway?",
+        "Da, prijavi me u nagradnu igru",
+        "Da, želim sudjelovati u nagradnoj igri",
+        "Ali ja želim sudjelovati u igri",
+        "Ok, prijavi me u Najbrži prst",
+        "Možete li me prijaviti u nagradnu igru?",
+        "Molim vas, možete li me prijaviti u nagradnu igru",
+        "Možeš li me upisati u nagradnu igru?",
+        "Da li možete da me prijavite u nagradnu igru?",
     ]):
         result, _ = run_prize_action(config, user_id=f"eager-user-{index}", message_text=text)
         check(
