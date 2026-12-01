@@ -115,7 +115,7 @@ SUITES = {'english_main': [("I can't find my card anywhere", ['card_blocking']),
                          ['international_payments']),
                         ('I sent money abroad to the wrong IBAN', ['international_payments']),
                         ('What is the euro to dollar exchange rate today?',
-                         ['fallback', 'international_payments']),
+                         ['exchange_rates']),
                         ('How do I invest in stocks?', ['fallback']),
                         ('Book me a flight to Paris', ['fallback']),
                         ('What time is it?', ['fallback', 'small_talk']),
@@ -183,6 +183,113 @@ SUITES = {'english_main': [("I can't find my card anywhere", ['card_blocking']),
                       ('Povećaj moj brojač', ['redis_counter']),
                       ('Kakvo je vrijeme u Zagrebu?', ['weather_lookup'])]}
 
+
+# Upiti iz priložene baze (data/app.db), s anotacijom iz analysis/analysis.py.
+# Teme koje u vrijeme analize nisu bile pokrivene sada imaju svoje rute.
+SUITES["dataset_annotated"] = [
+    ("Did my salary arrive today?", ["account_balance"]),
+    ("Show my five latest transactions.", ["account_balance"]),
+    ("What is my current account balance?", ["account_balance"]),
+    ("Goodbye and thank you.", ["small_talk"]),
+    ("Hello!", ["small_talk"]),
+    ("Thanks for your help.", ["small_talk"]),
+    ("Who are you?", ["small_talk"]),
+    ("Can a bank employee call me?", ["agent_handoff"]),
+    ("I need to speak to a human agent.", ["agent_handoff"]),
+    ("This bot is not helping. Connect me to support.", ["agent_handoff"]),
+    ("I want a real person, please.", ["agent_handoff"]),
+    ("I lost my debit card.", ["card_blocking"]),
+    ("My card was stolen, block it now!", ["card_blocking"]),
+    ("There are transactions on my card that I did not make.", ["card_blocking"]),
+    ("Someone stole my credit card.", ["card_blocking"]),
+    ("What is the interest rate on a car loan?", ["loan_info"]),
+    ("What documents do I need for a home loan?", ["loan_info"]),
+    ("Can I apply for a personal loan?", ["loan_info"]),
+    ("How do you decide if I am eligible for a loan?", ["loan_info"]),
+    ("I would like information about a personal loan.", ["loan_info"]),
+    ("What documents do I need?", ["loan_info"]),
+    ("Increment my Redis demo counter and tell me its value.", ["redis_counter"]),
+    ("What is the weather in Zagreb?", ["weather_lookup"]),
+    ("Can I open a savings account for my child?", ["savings_accounts"]),
+    ("Do you support instant SEPA payments?", ["international_payments"]),
+    ("How do I change my standing order?", ["standing_orders"]),
+    ("How much does an international transfer cost?", ["international_payments"]),
+    ("What is the daily ATM withdrawal limit?", ["card_limits"]),
+]
+
+# Nove hrvatske poruke napisane prije dorade primjera. Namjerno se ne koriste
+# kao primjeri na rutama, pa mjere stvarnu generalizaciju.
+SUITES["croatian_fresh"] = [
+    ("Netko mi je potrošio novac s kartice bez mog znanja", ["card_blocking"]),
+    ("Ne mogu naći novčanik, a u njemu su kartice", ["card_blocking"]),
+    ("Na izvodu vidim plaćanje koje nisam napravio", ["card_blocking"]),
+    ("Dajte mi nekog živog", ["agent_handoff"]),
+    ("Hoću razgovarati s vašim zaposlenikom", ["agent_handoff"]),
+    ("Možete li me spojiti s nekim iz podrške?", ["agent_handoff"]),
+    ("Ne razumiješ me, trebam čovjeka", ["agent_handoff"]),
+    ("Koliko iznosi kamata na stambeni kredit?", ["loan_info"]),
+    ("Mogu li dobiti kredit ako radim na određeno?", ["loan_info"]),
+    ("Koliko mi je ostalo novca?", ["account_balance"]),
+    ("Jesu li mi uplatili plaću?", ["account_balance"]),
+    ("Trebam platiti račun firmi u Italiji", ["international_payments"]),
+    ("Koliko traje uplata u Njemačku?", ["international_payments"]),
+    ("Koja je kamata na štednju?", ["savings_accounts"]),
+    ("Želim oročiti novac na godinu dana", ["savings_accounts"]),
+    ("Koliko gotovine mogu podići odjednom?", ["card_limits"]),
+    ("Kartica mi ne prolazi jer sam dosegao limit", ["card_limits"]),
+    ("Kako postaviti da mi se stanarina plaća automatski svaki mjesec?", ["standing_orders"]),
+    ("Želim ukinuti trajni nalog", ["standing_orders"]),
+    ("Kako vas mogu nazvati?", ["contact_info"]),
+    ("U koliko sati se zatvara poslovnica?", ["contact_info"]),
+    ("Hvala puno", ["small_talk"]),
+    ("Doviđenja", ["small_talk"]),
+    ("Bok", ["small_talk"]),
+    ("Što se može osvojiti u nagradnoj igri?", ["prize_game"]),
+    ("Koliko je sati?", ["fallback", "small_talk"]),
+    ("Napiši mi pjesmu o moru", ["fallback", "small_talk"]),
+    ("Kakav je rezultat utakmice?", ["fallback", "small_talk"]),
+    ("Preporuči mi film za večeras", ["fallback", "small_talk"]),
+    ("Kako se kuha sarma?", ["fallback", "small_talk"]),
+]
+
+SUITES["exchange_rates"] = [
+    ("Koliko eura dobijem za 300 dolara?", ["exchange_rates"]),
+    ("What's the pound sterling rate today?", ["exchange_rates"]),
+    ("Tečaj švicarskog franka", ["exchange_rates"]),
+    ("Kolika je vrijednost dolara u odnosu na euro?", ["exchange_rates"]),
+    ("How much is 1000 yen in euros?", ["exchange_rates"]),
+    ("Koliko je danas jedan euro u dolarima?", ["exchange_rates"]),
+    ("Koliko košta slanje novca u SAD?", ["international_payments"]),
+    ("Koliko košta poslati novac u Švicarsku?", ["international_payments"]),
+    ("I need to pay an invoice in US dollars", ["international_payments", "exchange_rates"]),
+]
+
+SUITES["loan_calculator"] = [
+    ("Koliko bi iznosila mjesečna rata za 30.000 eura na 7 godina?", ["loan_calculator"]),
+    ("If I borrow 12000 euros for 3 years, what is the monthly instalment?", ["loan_calculator"]),
+    ("Izračunaj ratu za stambeni kredit od 200.000 € na 30 godina", ["loan_calculator"]),
+    ("How much would I pay back in total for a 25000 euro loan over 6 years?", ["loan_calculator"]),
+    ("Rata za auto kredit 18.000 eura na 5 godina?", ["loan_calculator"]),
+    ("What documents do I need for a car loan?", ["loan_info"]),
+    ("Koje vrste kredita nudite?", ["loan_info"]),
+    ("Can I get a loan if I am unemployed?", ["loan_info"]),
+]
+
+SUITES["prize_status"] = [
+    ("Have I won something in the fastest finger game?", ["prize_game"]),
+    ("Are there any prizes left in the prize game?", ["prize_game"]),
+    ("Što sam osvojio u nagradnoj igri?", ["prize_game"]),
+    ("Ima li još nagrada u Najbržem prstu?", ["prize_game"]),
+    ("Da li sam dobio nešto u nagradnoj igri?", ["prize_game"]),
+]
+
+# Pitanja izvan bankarstva sada mogu završiti i na ruti out_of_scope, koja daje
+# isti ishod kao fallback (popis tema i ponudu djelatnika), ali i za hrvatske
+# poruke, koje zbog embedding modela rijetko padnu ispod praga.
+for _cases in SUITES.values():
+    for _message, _accepted in _cases:
+        if "fallback" in _accepted and "out_of_scope" not in _accepted:
+            _accepted.append("out_of_scope")
 
 def main() -> int:
     selected = set(sys.argv[1:])

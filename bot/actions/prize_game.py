@@ -21,6 +21,26 @@ STATUS_POOL_EXHAUSTED = "prize_pool_exhausted"
 STATUS_ANONYMOUS = "anonymous_not_allowed"
 STATUS_NO_ENTRY_REQUESTED = "no_entry_requested"
 STATUS_TECHNICAL_ERROR = "technical_error"
+STATUS_CHECKED = "status_checked"
+
+# Pitanja o vlastitom rezultatu ili preostalim nagradama. Takva poruka samo čita
+# stanje u Redisu i nikad ne upisuje prijavu.
+STATUS_REQUEST_PATTERN = re.compile(
+    r"\b(jesam\s+li|da\s+li\s+sam)\s+(se\s+)?(što\s+|nešto\s+|nesto\s+)?"
+    r"(osvoji\w*|dobi\w*|prijavi\w*)"
+    r"|\b(što|sto|šta|sta)\s+sam\s+(osvoji\w*|dobi\w*)"
+    r"|\bmoj\w*\s+(prijav\w*|nagrad\w*|rezultat\w*|status\w*)"
+    r"|\bstatus\w*|\b(pre)?ostal\w*|\bjoš\s+(ima|dostupn\w*|slobodn\w*)|\bjos\s+(ima|dostupn\w*)"
+    r"|\bima\s+li\s+(još|jos)"
+    r"|\bdid\s+i\s+win|\bwhat\s+did\s+i\s+win|\bhave\s+i\s+(won|entered)"
+    r"|\bam\s+i\s+(in|entered|a\s+winner)|\bmy\s+(entry|prize|result|status)"
+    r"|\b(prizes?|rewards?)\s+(are\s+)?(left|remaining|still\s+available)"
+    r"|\bremaining\s+prizes?|\bhow\s+many\s+prizes"
+)
+STATUS_ERROR_MESSAGE = (
+    "Status nagradne igre „Najbrži prst” trenutačno ne mogu provjeriti zbog tehničkog "
+    "problema. Pokušajte ponovno kasnije."
+)
 
 QUESTION_WORDS = {
     "who", "what", "when", "where", "why", "how", "which", "whose",
@@ -184,7 +204,14 @@ def handle(action_input: ActionInput) -> ActionResult:
 
         participant_type, participant, aliases = resolve_participant(action_input)
 
-        if not is_explicit_entry_request(action_input.message.text):
+        is_entry = is_explicit_entry_request(action_input.message.text)
+
+        if not is_entry and is_status_request(action_input.message.text):
+            return status_result(
+                key_prefix, game_id, prizes, participant_type, participant, aliases
+            )
+
+        if not is_entry:
             return no_entry_requested_result(
                 game_id,
                 len(prizes),
@@ -319,6 +346,96 @@ def is_explicit_entry_request(text: str) -> bool:
         and not looks_like_question
         and not asks_for_information
         and not is_negated
+    )
+
+
+def is_status_request(text: str) -> bool:
+    normalized = " ".join(text.lower().split())
+    return STATUS_REQUEST_PATTERN.search(normalized) is not None
+
+
+def status_result(
+    key_prefix: str,
+    game_id: str,
+    prizes: list[str],
+    participant_type: str | None,
+    participant: str | None,
+    aliases: list[str],
+) -> ActionResult:
+    """Samo čitanje: vlastiti rezultat korisnika i broj preostalih nagrada.
+
+    Korisnik vidi samo svoj zapis, nikad tko je osvojio ostale nagrade.
+    """
+    prizes_total = len(prizes)
+    winners_key, awarded_count_key, _, late_attempts_key = game_keys(key_prefix, game_id)
+    variables = base_variables(game_id, STATUS_CHECKED, prizes_total)
+    variables["participant_type"] = participant_type
+    variables["participant"] = participant
+    variables["late_attempt"] = False
+
+    try:
+        redis_client = create_redis_client()
+        awarded_count = int(redis_client.get(awarded_count_key) or 0)
+        entry = None
+        for alias in aliases:
+            raw_entry = redis_client.hget(winners_key, alias)
+            if raw_entry:
+                entry = json.loads(raw_entry)
+                break
+        late_attempt = bool(
+            participant and entry is None and redis_client.sismember(late_attempts_key, participant)
+        )
+    except (redis.exceptions.RedisError, ValueError) as exc:
+        failed = technical_error_result(game_id, prizes_total, f"Status check failed: {type(exc).__name__}")
+        failed.variables["status"] = STATUS_TECHNICAL_ERROR
+        failed.assistant_message_override = STATUS_ERROR_MESSAGE
+        failed.llm_context = "The prize game status could not be read. Do not state any result."
+        return failed
+
+    remaining = max(prizes_total - awarded_count, 0)
+    variables["prizes_remaining"] = remaining
+    variables["late_attempt"] = late_attempt
+    remaining_line = (
+        f"Preostalo nagrada: {remaining} od {prizes_total}."
+        if remaining
+        else f"Svih {prizes_total} nagrada već je dodijeljeno, pa je nagradni fond iscrpljen."
+    )
+
+    if participant is None:
+        message = (
+            f"Ovaj je razgovor anoniman, pa ne mogu provjeriti vašu prijavu. {remaining_line} "
+            f"Za sudjelovanje pokrenite razgovor kao poznati korisnik."
+        )
+    elif entry is not None:
+        variables["position"] = int(entry["position"])
+        variables["prize"] = entry["prize"]
+        variables["awarded_at"] = microseconds_to_iso(entry["awarded_at_us"])
+        variables["entry_id"] = entry["entry_id"]
+        message = (
+            f"Vaša prijava u nagradnu igru „Najbrži prst” evidentirana je kao prijava br. "
+            f"{variables['position']} i osvojili ste: {variables['prize']}. {remaining_line}"
+        )
+    elif late_attempt:
+        message = (
+            "Pokušali ste se prijaviti nakon što je nagradni fond već bio iscrpljen, pa "
+            f"nagradu niste osvojili. {remaining_line}"
+        )
+    elif remaining:
+        message = (
+            f"Još niste sudjelovali u nagradnoj igri „Najbrži prst”. {remaining_line} "
+            f"Za sudjelovanje napišite: „Prijavi me u nagradnu igru”."
+        )
+    else:
+        message = f"Još niste sudjelovali u nagradnoj igri „Najbrži prst”. {remaining_line}"
+
+    return ActionResult(
+        ok=True,
+        variables=variables,
+        llm_context=(
+            "The user's prize game status was read without recording an entry. "
+            f"Prizes remaining: {remaining} of {prizes_total}."
+        ),
+        assistant_message_override=message,
     )
 
 

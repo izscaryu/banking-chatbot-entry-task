@@ -3,9 +3,9 @@ welcome:
   name: Welcome
   message: >
     Dobro došli! Ja sam demo bankovni asistent. Mogu pomoći s blokadom kartice,
-    limitima kartica, informacijama o kreditima, štednjom i oročenim depozitima,
-    međunarodnim plaćanjima, trajnim nalozima i izravnim terećenjima, kontakt
-    podacima banke i nagradnom igrom „Najbrži prst”, objasniti ograničenja pristupa
+    limitima kartica, informacijama o kreditima i izračunom rate, štednjom i oročenim depozitima,
+    međunarodnim plaćanjima, tečajnom listom HNB-a, trajnim nalozima i izravnim
+    terećenjima, kontakt podacima banke i nagradnom igrom „Najbrži prst”, objasniti ograničenja pristupa
     podacima o računu ili vas spojiti s djelatnikom.
 
 routes:
@@ -25,6 +25,12 @@ routes:
       - I think my card has been compromised
       - Izgubio sam karticu
       - Ukradena mi je kartica, blokirajte je
+      - Netko je platio mojom karticom, a nisam to bio ja
+      - Na računu imam transakciju koju ne prepoznajem
+      - Izgubio sam novčanik s karticama
+      - Mislim da mi je netko ukrao podatke s kartice
+      - Kartica mi je ostala u bankomatu
+      - Skinuli su mi novac, a nisam ništa kupio
     response_style: >
       Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
       nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
@@ -36,6 +42,15 @@ routes:
       odgovor, reci da tu informaciju nemaš. Budi kratak: najviše tri rečenice ili kratka lista. Budi
       smiren i reci korisniku da karticu odmah blokira. Zapamti: cijeli odgovor napiši na hrvatskom, čak
       i kad su pitanje ili kontekst na engleskom.
+    on_enter:
+      script: actions/urgent_card_steps.py
+      timeout_seconds: 5
+      config:
+        message: |
+          Ako ste izgubili karticu ili sumnjate da je ukradena, odmah je blokirajte:
+          - u mobilnom ili internetskom bankarstvu
+          - ili pozivom korisničkoj podršci na 0800 0000 (0 – 24, iz inozemstva +385 1 000 0000)
+          Ako ste primijetili transakcije koje niste napravili, prijavite ih banci što prije.
 
   - id: loan_info
     name: Loan Information
@@ -52,6 +67,10 @@ routes:
       - Am I eligible for a loan?
       - Koje kredite nudite?
       - Što mi treba za stambeni kredit?
+      - Kolika je kamata na kredit?
+      - Mogu li dobiti gotovinski kredit?
+      - Koje dokumente trebam za kredit?
+      - Imam li pravo na kredit s mojom plaćom?
     response_style: >
       Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
       nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
@@ -63,6 +82,51 @@ routes:
       odgovor, reci da tu informaciju nemaš. Budi kratak: najviše tri rečenice ili kratka lista.
       Napomeni da konačna odluka o kreditu ovisi o procjeni banke. Zapamti: cijeli odgovor napiši na
       hrvatskom, čak i kad su pitanje ili kontekst na engleskom.
+
+  - id: loan_calculator
+    name: Loan Calculator
+    description: User wants to calculate the monthly instalment, total repayment or total interest for a loan of a specific amount and repayment term.
+    type: static
+    examples:
+      - What would my monthly payment be for a 20000 euro loan over 5 years?
+      - Calculate the instalment for a 150000 EUR mortgage over 25 years
+      - How much interest will I pay on a 10000 euro car loan for 4 years?
+      - What is the instalment on a 5000 euro loan over 24 months?
+      - Kolika bi mi bila rata za kredit od 20.000 eura na 5 godina?
+      - Izračunaj ratu stambenog kredita od 120.000 € na 20 godina
+      - Koliko bih mjesečno plaćao za auto kredit od 15.000 eura?
+      - Rata kredita za 8000 eura na 36 mjeseci
+      - Izračunaj mi kredit
+    static_response: >
+      Izračun rate trenutačno nije dostupan zbog tehničkog problema. Pokušajte ponovno
+      kasnije ili napišite „Želim razgovarati s djelatnikom”.
+    on_enter:
+      script: actions/loan_calculator.py
+      timeout_seconds: 5
+      config:
+        # Iste demo vrijednosti navedene su u corpus/loans.md (test to provjerava).
+        products:
+          housing:
+            name: Stambeni kredit
+            annual_rate_percent: 3.49
+            min_amount: 10000
+            max_amount: 500000
+            min_years: 5
+            max_years: 30
+          personal:
+            name: Gotovinski kredit
+            annual_rate_percent: 6.99
+            min_amount: 1000
+            max_amount: 50000
+            min_years: 1
+            max_years: 10
+          car:
+            name: Kredit za automobil
+            annual_rate_percent: 5.49
+            min_amount: 3000
+            max_amount: 80000
+            min_years: 1
+            max_years: 8
 
   - id: account_balance
     name: Account Balance
@@ -76,9 +140,18 @@ routes:
       - Can you show my spending this month?
       - Koliko imam novca na računu?
       - Je li mi sjela plaća?
-    static_response: >
-      U ovom demo okruženju nemam pristup stvarnim podacima o računu. U stvarnom bankovnom
-      sustavu ova bi ruta nakon autentikacije korisnika pozvala sigurni API za podatke o računu.
+      - Pokaži mi stanje računa
+      - Je li legla plaća ovaj mjesec?
+      - Na što sam potrošio novac ovaj mjesec?
+      - Koliko mi je novca na tekućem računu?
+      - Prikaži moje transakcije s računa
+    static_response: |
+      U ovom demo okruženju nemam pristup stvarnim podacima o vašem računu.
+      Stanje, transakcije i priljev plaće možete vidjeti ovdje:
+      - mobilno bankarstvo: početni zaslon, odaberite račun za popis transakcija
+      - internetsko bankarstvo: izbornik Računi → Promet po računu
+      - bankomat: opcija Stanje računa
+      Ako trebate pomoć s nekom transakcijom, napišite „Želim razgovarati s djelatnikom”.
 
   - id: international_payments
     name: International Payments
@@ -100,6 +173,11 @@ routes:
       - Koliko košta uplata u inozemstvo?
       - Kako poslati novac u Njemačku?
       - Mogu li napraviti instant SEPA uplatu?
+      - Kako platiti račun u inozemstvu?
+      - Kolika je naknada za slanje novca u Ujedinjeno Kraljevstvo?
+      - Trebam uplatiti novac na strani račun
+      - Koliko dugo putuje novac u inozemstvo?
+      - Što mi treba da primim novac iz inozemstva?
     response_style: >
       Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
       nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
@@ -132,6 +210,10 @@ routes:
       - Can I break my term deposit before it matures?
       - Želim otvoriti štedni račun
       - Mogu li otvoriti štednju za dijete?
+      - Kakve su kamate na štednju kod vas?
+      - Kako funkcionira oročeni depozit?
+      - Isplati li se štedjeti kod vas?
+      - Želim staviti ušteđevinu na štednju
     response_style: >
       Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
       nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
@@ -165,6 +247,10 @@ routes:
       - Why can't I withdraw more cash?
       - Koliki je dnevni limit na bankomatu?
       - Kako povećati limit kartice?
+      - Koliko novca mogu dnevno podići na bankomatu?
+      - Do kojeg iznosa mogu plaćati karticom?
+      - Bankomat mi ne da podići više novca
+      - Kako promijeniti limit za internetsku kupnju?
     response_style: >
       Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
       nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
@@ -197,6 +283,9 @@ routes:
       - What happens if there is not enough money for my standing order?
       - Kako promijeniti trajni nalog?
       - Želim otkazati izravno terećenje
+      - Želim da se režije plaćaju same svaki mjesec
+      - Kako napraviti trajni nalog za najamninu?
+      - Kako zaustaviti automatsko plaćanje?
     response_style: >
       Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
       nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
@@ -210,6 +299,40 @@ routes:
       debit = izravno terećenje, mandate = suglasnost, refund = povrat sredstava, Payments → Standing
       orders = Plaćanja → Trajni nalozi, Payments → Direct debits = Plaćanja → Izravna terećenja.
       Zapamti: cijeli odgovor napiši na hrvatskom, čak i kad su pitanje ili kontekst na engleskom.
+
+  - id: exchange_rates
+    name: Exchange Rates
+    description: User asks for today's official exchange rate of the euro against a foreign currency, such as the US dollar, British pound or Swiss franc, wants to see the exchange rate list, or wants to convert an amount between euros and a foreign currency.
+    type: static
+    examples:
+      - What is the euro to dollar exchange rate?
+      - Show me today's exchange rates
+      - What is the exchange rate for the Swiss franc?
+      - How much is 100 dollars in euros?
+      - Convert 250 euros to British pounds
+      - What is the official HNB exchange rate?
+      - Koliki je tečaj dolara?
+      - Pokaži mi tečajnu listu
+      - Koliko je 50 funti u eurima?
+      - Koliki je tečaj švicarskog franka?
+      - Preračunaj 200 eura u konvertibilne marke
+      - Kolika je danas cijena dolara?
+    static_response: >
+      Tečajnu listu HNB-a trenutačno ne mogu dohvatiti, pa vam ne mogu navesti točan tečaj.
+      Pokušajte ponovno za nekoliko minuta ili pogledajte tečajnu listu na stranici hnb.hr.
+    on_enter:
+      script: actions/exchange_rates.py
+      timeout_seconds: 10
+      config:
+        api_url: https://api.hnb.hr/tecajn-eur/v3
+        http_timeout_seconds: 4
+        cache_prefix: hnb_rates
+        cache_ttl_seconds: 3600
+        default_currencies:
+          - USD
+          - GBP
+          - CHF
+          - BAM
 
   - id: contact_info
     name: Bank Contact Information
@@ -229,6 +352,12 @@ routes:
       - Jeste li otvoreni vikendom?
       - Kada radite?
       - Radite li vikendom?
+      - Kako mogu kontaktirati banku?
+      - Na koju adresu e-pošte vam mogu pisati?
+      - Do kada radi poslovnica?
+      - Gdje se nalazi vaša poslovnica?
+      - Ima li bankomat u blizini?
+      - Koji broj trebam nazvati za podršku?
     static_response: |
       Kontakt podaci Demo Bank (demo podaci):
       - Korisnička podrška, dostupna 0 – 24: 0800 0000 (besplatno unutar Hrvatske)
@@ -240,7 +369,7 @@ routes:
 
   - id: prize_game
     name: Najbrzi Prst Prize Game
-    description: User wants to enter, join or play the Najbrzi prst (fastest finger) prize game or giveaway, or asks about its rules, such as who can take part, which prizes exist, how winners are chosen or how long the game lasts.
+    description: User wants to enter, join or play the Najbrzi prst (fastest finger) prize game or giveaway, asks whether they won or how many prizes are left, or asks about its rules, such as who can take part, which prizes exist, how winners are chosen or how long the game lasts.
     type: static
     examples:
       - I want to enter the prize game
@@ -259,6 +388,13 @@ routes:
       - What happens if several people try to enter at the same moment?
       - Želim sudjelovati u nagradnoj igri
       - Koja su pravila nagradne igre Najbrži prst?
+      - Tko može sudjelovati u nagradnoj igri?
+      - Kada završava nagradna igra?
+      - Kako se dodjeljuju nagrade u Najbržem prstu?
+      - Did I win anything in the prize game?
+      - How many prizes are still left in the giveaway?
+      - Jesam li osvojio nagradu u Najbržem prstu?
+      - Koliko je još nagrada ostalo u igri?
     static_response: >
       Nažalost, vašu prijavu u nagradnu igru „Najbrži prst” trenutačno nije moguće obraditi
       zbog tehničkog problema. Trenutačno ne možemo potvrditi nikakvu prijavu ni nagradu, pa
@@ -307,14 +443,42 @@ routes:
       - blokada izgubljene ili ukradene kartice
       - limiti kartica (bankomat, plaćanja karticom, beskontaktno plaćanje)
       - krediti (vrste kredita, uvjeti i potrebni dokumenti)
+      - izračun okvirne mjesečne rate kredita
       - štednja i oročeni depoziti, uključujući dječju štednju
       - međunarodna plaćanja (SEPA, SEPA instant, SWIFT i naknade)
+      - tečajna lista HNB-a i preračun iznosa u strane valute
       - trajni nalozi i izravna terećenja
       - kontakt podaci banke i radno vrijeme poslovnica
-      - nagradna igra „Najbrži prst” (pravila i prijava za poznate korisnike)
+      - nagradna igra „Najbrži prst” (pravila, prijava i provjera rezultata za poznate korisnike)
       - spajanje s djelatnikom banke
       U ovom demo okruženju nemam pristup stvarnim podacima o vašem računu.
       Postavite pitanje, na primjer: „Koliki je dnevni limit na bankomatu?”
+
+  - id: out_of_scope
+    name: Out of Scope
+    description: User asks about something unrelated to banking or to this assistant, such as general knowledge, entertainment, sports, recipes, jokes, homework, the current time or date, or asks the assistant to write a story or a poem.
+    type: static
+    examples:
+      - Write me a poem
+      - What is the capital of Spain?
+      - Tell me a joke
+      - Help me with my math homework
+      - Which team is leading the league this season?
+      - Which date is it?
+      - Give me a recipe for pancakes
+      - Napiši mi priču
+      - Tko je napisao Hamleta?
+      - Daj mi recept za kolače
+      - Što ima danas na televiziji?
+      - Kako ide nogometna liga?
+      - Riješi mi zadaću iz matematike
+      - Koji je danas datum?
+      - Ispričaj mi vic
+    static_response: >
+      Na to pitanje ne mogu odgovoriti jer sam demo bankovni asistent. Mogu pomoći s
+      blokadom i limitima kartica, kreditima, štednjom, međunarodnim plaćanjima, tečajnom
+      listom, trajnim nalozima, kontakt podacima banke i nagradnom igrom „Najbrži prst”. Ako trebate nešto
+      drugo, napišite „Želim razgovarati s djelatnikom”.
 
   - id: small_talk
     name: Small Talk
@@ -329,6 +493,10 @@ routes:
       - Goodbye
       - Bok, kako si?
       - Hvala na pomoći
+      - Dobar dan
+      - Hvala lijepa
+      - Laku noć
+      - Vidimo se, pozdrav
     response_style: >
       Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
       nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
@@ -353,6 +521,13 @@ routes:
       - Spojite me s operaterom
       - Trebam pomoć djelatnika, nazovite me
       - Ovaj chatbot mi ne pomaže, trebam čovjeka
+      - Trebam razgovarati s nekim iz banke
+      - Možete li me prebaciti na djelatnika?
+      - Hoću živog čovjeka, ne robota
+      - Dajte mi operatera
+      - Ne razumiješ što pitam, spoji me s nekim
+      - Neka me kontaktira netko iz banke
+      - Hoću da pričam sa nekim iz banke
     handoff_message: >
       Razumijem. Ovaj razgovor označit ću za preuzimanje od strane djelatnika. U stvarnom
       bankovnom sustavu razgovor bi odavde nastavio djelatnik korisničke podrške.
@@ -371,6 +546,7 @@ routes:
       - How many times have I used this demo?
       - Uvećaj demo brojač za jedan
       - Pokaži mi Redis demonstraciju
+      - Želim povećati svoj demo brojač
     response_style: >
       Odgovaraj isključivo na hrvatskom standardnom jeziku i ijekavicom (sljedeće, vrijeme, mlijeko),
       nikad ekavicom ni na srpskom ili engleskom, čak i ako korisnik piše na srpskom, bosanskom,
@@ -423,4 +599,5 @@ fallback:
   response: >
     Nisam siguran na koju se bankarsku temu odnosi vaše pitanje. Možete li ga preformulirati
     ili pitati o blokadi kartice, limitima kartica, kreditima, štednji, međunarodnim plaćanjima,
-    trajnim nalozima, kontakt podacima banke, stanju računa ili nagradnoj igri „Najbrži prst”?
+    tečajnoj listi, trajnim nalozima, kontakt podacima banke, stanju računa ili nagradnoj igri „Najbrži prst”?
+    Ako želite, mogu vas spojiti s djelatnikom: samo napišite „Želim razgovarati s djelatnikom”.

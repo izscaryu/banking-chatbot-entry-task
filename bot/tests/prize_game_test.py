@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import os
 import subprocess
@@ -446,6 +448,102 @@ def test_invalid_config() -> None:
         )
 
 
+EXPORT_SCRIPT = PROJECT_ROOT / "bot" / "tools" / "export_prize_game.py"
+
+
+def run_export(game_id: str, *extra: str) -> list[dict[str, str]]:
+    environment = os.environ.copy()
+    environment["REDIS_URL"] = REDIS_URL
+    completed = subprocess.run(
+        [sys.executable, str(EXPORT_SCRIPT), "--key-prefix", KEY_PREFIX, "--game-id", game_id, *extra],
+        capture_output=True,
+        text=True,
+        timeout=SUBPROCESS_TIMEOUT_SECONDS,
+        env=environment,
+        cwd=str(PROJECT_ROOT),
+    )
+    if completed.returncode != 0:
+        raise RuntimeError(f"export exited {completed.returncode}: {completed.stderr}")
+    return list(csv.DictReader(io.StringIO(completed.stdout)))
+
+
+def test_status_and_export(redis_client: redis.Redis) -> None:
+    game_id = new_game_id()
+    config = game_config(game_id)
+    status_question = "Jesam li osvojio nešto u nagradnoj igri?"
+
+    anonymous, _ = run_prize_action(config, is_anonymous=True, message_text="Koliko je nagrada ostalo?")
+    check("status: anonymous user sees remaining prizes",
+          anonymous["variables"]["status"] == "status_checked"
+          and anonymous["variables"]["prizes_remaining"] == 6
+          and "anoniman" in anonymous["assistant_message_override"], anonymous)
+
+    before, _ = run_prize_action(config, user_id="status-user-1", message_text=status_question)
+    check("status: user who has not entered is told so",
+          before["variables"]["status"] == "status_checked" and before["variables"]["prize"] is None
+          and "Još niste sudjelovali" in before["assistant_message_override"], before)
+    check("status: checking status writes nothing",
+          redis_client.get(f"{KEY_PREFIX}:{game_id}:awarded_count") is None
+          and redis_client.hlen(f"{KEY_PREFIX}:{game_id}:winners") == 0)
+
+    for index in range(1, 8):
+        run_known_user(config, f"status-user-{index}")
+
+    winner, _ = run_prize_action(config, user_id="status-user-1", message_text=status_question)
+    wv = winner["variables"]
+    check("status: winner sees own position and prize",
+          wv["status"] == "status_checked" and wv["position"] == 1 and wv["prize"] == PRIZES[0]
+          and PRIZES[0] in winner["assistant_message_override"], winner)
+    check("status: winner does not see other participants",
+          "status-user-2" not in winner["assistant_message_override"])
+    check("status: remaining is 0 after six prizes", wv["prizes_remaining"] == 0, wv)
+
+    late, _ = run_prize_action(config, user_id="status-user-7", message_text="Did I win anything in the giveaway?")
+    check("status: late participant is told the pool was exhausted",
+          late["variables"]["late_attempt"] is True and late["variables"]["prize"] is None
+          and "nakon što je nagradni fond" in late["assistant_message_override"], late)
+
+    newcomer, _ = run_prize_action(config, user_id="status-user-99", message_text="How many prizes are left?")
+    check("status: newcomer after the game sees exhausted pool",
+          newcomer["variables"]["status"] == "status_checked"
+          and "iscrpljen" in newcomer["assistant_message_override"], newcomer)
+    check("status: counter unchanged by status checks",
+          redis_client.get(f"{KEY_PREFIX}:{game_id}:awarded_count") == "6")
+
+    for text in [
+        "Ima li još nagrada u igri?",
+        "Da li sam osvojio nešto u nagradnoj igri?",
+        "What is my entry status in the prize game?",
+        "Koliko je nagrada preostalo u Najbržem prstu?",
+        "Have I won the giveaway?",
+    ]:
+        result, _ = run_prize_action(config, user_id="status-user-3", message_text=text)
+        check(f"status: {text!r} is a status check", result["variables"]["status"] == "status_checked", result)
+
+    entry_still_wins, _ = run_prize_action(
+        game_config(new_game_id()), user_id="status-user-1", message_text="Prijavi me u nagradnu igru"
+    )
+    check("status: entry request is still an entry", entry_still_wins["variables"]["status"] == "won", entry_still_wins)
+
+    down, _ = run_prize_action(config, user_id="status-user-1", message_text=status_question,
+                               redis_url="redis://127.0.0.1:1/0")
+    check("status: redis down gives a safe error",
+          down["ok"] is False and down["variables"]["status"] == "technical_error"
+          and "ne mogu provjeriti" in down["assistant_message_override"]
+          and not any(prize in down["assistant_message_override"] for prize in PRIZES), down)
+
+    rows = run_export(game_id)
+    check("export: six winners", len(rows) == 6, rows)
+    check("export: positions in order", [row["position"] for row in rows] == [str(i) for i in range(1, 7)], rows)
+    check("export: prizes in order", [row["prize"] for row in rows] == PRIZES, rows)
+    check("export: participants in entry order",
+          [row["participant"] for row in rows] == [f"id:status-user-{i}" for i in range(1, 7)], rows)
+    check("export: timestamps are ISO", all(row["awarded_at"].endswith("Z") for row in rows), rows)
+    late_rows = run_export(game_id, "--late")
+    check("export: late attempts listed", [row["participant"] for row in late_rows] == ["id:status-user-7"], late_rows)
+    check("export: empty game gives header only", run_export(new_game_id()) == [])
+
+
 def cleanup(redis_client: redis.Redis) -> None:
     for game_id in created_game_ids:
         keys = list(redis_client.scan_iter(match=f"{KEY_PREFIX}:{game_id}:*"))
@@ -465,6 +563,7 @@ def main() -> int:
         test_concurrent_same_user(redis_client)
         test_redis_unavailable()
         test_invalid_config()
+        test_status_and_export(redis_client)
     except Exception as exc:
         failures.append(f"runner crashed: {exc!r}")
         print(f"FAIL  runner crashed: {exc!r}")
