@@ -2,6 +2,8 @@
 
 Ovaj repozitorij sadrži moje rješenje sva tri zadatka iz `CANDIDATE_GUIDE.md`. Implementacija zadataka 1 i 2 nalazi se u `bot/`, a analiza iz zadatka 3 u `analysis/`.
 
+Uz obavezni dio dodao sam četiri proširenja: popravke prema nalazima vlastite analize, tečajnu listu HNB-a s Redis cacheom, kreditni kalkulator te provjeru rezultata i izvoz dobitnika nagradne igre (odjeljak „Proširenja nakon osnovnog zadatka”).
+
 ## Pokretanje
 
 ```bash
@@ -9,6 +11,16 @@ docker compose up --build
 ```
 
 Aplikacija je zatim dostupna na `http://localhost:5173`. Nakon izmjena u `bot/` dovoljno je `docker compose restart api`.
+
+### Svi testovi
+
+```bash
+docker compose exec api uv run python bot/tests/routing_eval.py        # routing, 251 poruka
+docker compose exec api uv run python bot/tests/prize_game_test.py     # nagradna igra, 130 provjera
+docker compose exec api uv run python bot/tests/exchange_rates_test.py # tečajna lista, 42 provjere
+docker compose exec api uv run python bot/tests/loan_calculator_test.py # kreditni kalkulator, 39 provjera
+docker compose exec api uv run python bot/tests/answer_eval.py         # kvaliteta odgovora LLM-a, 12 pitanja
+```
 
 **Jedina izmjena izvan `bot/` i `analysis/` je u `Dockerfile`.** Izvorni Dockerfile koristi `python:3.12-slim`, a `pyproject.toml` traži Python 3.13 ili noviji. Budući da se prije `uv sync` kopiraju samo `pyproject.toml` i `uv.lock`, uv sam preuzme najnoviji Python (3.15), za koji paket `onnxruntime` nema wheel, pa build ne uspijeva. Promijenio sam bazni image u `python:3.13-slim` i dodao kopiranje `.python-version`. Bez te izmjene projekt se ne može izgraditi.
 
