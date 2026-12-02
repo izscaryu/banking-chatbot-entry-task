@@ -29,7 +29,7 @@ Primjere sam birao tako da pokrivaju različite formulacije iste namjere i namje
 
 ### Jezik
 
-Bot odgovara isključivo na hrvatskom, i kada korisnik piše na srpskom, bosanskom, slovenskom ili engleskom.
+Bot odgovara isključivo na hrvatskom.
 
 - Fiksni tekstovi (pozdrav, fallback, statični odgovori, poruke nagradne igre) napisani su na hrvatskom.
 - Rute koje generira LLM imaju uputu da odgovaraju na hrvatskom i da brojeve prepisuju doslovno iz konteksta.
